@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>極限 Podcast 播放器</title>
+    <style>
+        body { background: #121212; color: white; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        #visualizer { width: 80%; height: 300px; background: #000; border: 2px solid #333; border-radius: 10px; margin-bottom: 20px; }
+        .controls { display: flex; gap: 20px; align-items: center; background: #222; padding: 20px; border-radius: 50px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .slider-group { display: flex; flex-direction: column; align-items: center; }
+        input[type=range] { width: 150px; cursor: pointer; }
+        button { background: #1DB954; border: none; color: white; padding: 15px 25px; border-radius: 30px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #1ed760; }
+        .status-text { margin-top: 10px; color: #aaa; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+    <canvas id="visualizer"></canvas>
+
+    <div class="controls">
+        <button onclick="rewind()">倒轉 -10s</button>
+        <button id="playBtn" onclick="togglePlay()">播放 / 暫停</button>
+        <button onclick="forward()">快轉 +10s</button>
+
+        <div class="slider-group">
+            <label>速度: <span id="speedVal">1.0</span>x</label>
+            <input type="range" id="speedSlider" min="0.33" max="3" step="0.01" value="1">
+        </div>
+
+        <div class="slider-group">
+            <label>音量</label>
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.8">
+        </div>
+    </div>
+
+    <div class="status-text">快捷鍵: ←/→ (跳轉) | ↑/↓ (變速)</div>
+
+    <audio id="audio" src="podcast.mp3"></audio>
+
+    <script>
+        const audio = document.getElementById('audio');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedVal = document.getElementById('speedVal');
+        const volumeSlider = document.getElementById('volumeSlider');
+
+        // 1. 播放與暫停
+        function togglePlay() {
+            if (audio.paused) audio.play();
+            else audio.pause();
+        }
+
+        // 2. 拖曳控制
+        speedSlider.oninput = () => {
+            audio.playbackRate = speedSlider.value;
+            speedVal.innerText = parseFloat(speedSlider.value).toFixed(2);
+        };
+        volumeSlider.oninput = () => { audio.volume = volumeSlider.value; };
+
+        // 3. 鍵盤快捷鍵 (核心需求)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') forward();
+            if (e.key === 'ArrowLeft') rewind();
+            if (e.key === 'ArrowUp') adjustSpeed(0.1);
+            if (e.key === 'ArrowDown') adjustSpeed(-0.1);
+        });
+
+        function forward() { audio.currentTime += 10; }
+        function rewind() { audio.currentTime -= 10; }
+        function adjustSpeed(delta) {
+            let newVal = parseFloat(speedSlider.value) + delta;
+            newVal = Math.min(Math.max(newVal, 0.33), 3); // 限制 0.33 - 3
+            speedSlider.value = newVal;
+            audio.playbackRate = newVal;
+            speedVal.innerText = newVal.toFixed(2);
+        }
+
+        // 4. 視覺化等化器邏輯 (簡化版)
+        const canvas = document.getElementById('visualizer');
+        const ctx = canvas.getContext('2d');
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#1DB954';
+            // 這裡模擬等化器動態，實務上需搭配 AudioContext 獲取頻譜
+            if (!audio.paused) {
+                for(let i=0; i<40; i++) {
+                    let h = Math.random() * 100 + 10;
+                    ctx.fillRect(i * 8, canvas.height - h, 5, h);
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+    </script>
+</body>
+</html>
